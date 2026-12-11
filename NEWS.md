@@ -1,3 +1,10 @@
+# medrev 0.8.4
+
+* `effectsizes()` applies the 0.5 continuity correction to risk differences
+  with a zero cell (no events or all events in an arm), as
+  `metafor::escalc()` does. Before, an arm with all events had zero variance
+  and the standard error was too small.
+
 # medrev 0.8.3
 
 * `prisma()` counts as "studies included" only records with an `"include"`

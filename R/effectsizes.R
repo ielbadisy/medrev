@@ -146,17 +146,19 @@ mr_es_counts <- function(r, m, cc) {
   note <- if (!is.na(m) && !m %in% c("OR", "RR", "RD")) sprintf("OR from counts (reported measure %s)", m)
   m <- if (m %in% c("OR", "RR", "RD")) m else "OR"
   b <- n1 - a; d <- n2 - c
-  if (m == "RD") {
-    p1 <- a / n1; p2 <- c / n2
-    return(list(measure = m, yi = p1 - p2, sei = sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2), note = note))
-  }
-  if ((a == 0 && c == 0) || (b == 0 && d == 0)) {
+  if (m != "RD" && ((a == 0 && c == 0) || (b == 0 && d == 0))) {
     return(list(note = "no events (or all events) in both arms"))
   }
+  # Zero cells get the continuity correction for every measure, RD included,
+  # as metafor::escalc(add = 1/2, to = "only0") does.
   if (any(c(a, b, c, d) == 0)) {
     a <- a + cc; b <- b + cc; c <- c + cc; d <- d + cc
     n1 <- a + b; n2 <- c + d
     note <- c(note, sprintf("continuity correction %s", cc))
+  }
+  if (m == "RD") {
+    p1 <- a / n1; p2 <- c / n2
+    return(list(measure = m, yi = p1 - p2, sei = sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2), note = note))
   }
   if (m == "OR") {
     return(list(measure = m, yi = log(a * d / (b * c)), sei = sqrt(1 / a + 1 / b + 1 / c + 1 / d), note = note))
