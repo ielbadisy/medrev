@@ -13,9 +13,9 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 `medrev` turns a research question into a folder of open-access PDFs
 plus the audit tables a literature review needs. It searches the
 literature through [Europe PubMed
-Central](https://dev.europepmc.org/RestfulWebService) (which indexes all
-of PubMed and MEDLINE), de-duplicates, tracks screening decisions,
-resolves open-access full text, and downloads it. An optional
+Central](https://www.ebi.ac.uk/europepmc/webservices/rest/fields) (which
+indexes all of PubMed and MEDLINE), de-duplicates, tracks screening
+decisions, resolves open-access full text, and downloads it. An optional
 model-assisted layer extracts study characteristics and effect data with
 a verbatim quote for every value, checks them against the source text,
 and returns an effect-size table ready for `metafor` or `meta`. Record
@@ -64,13 +64,14 @@ r <- screen(r, exclude = year < 2019, reason = "pre-2019 protocol")
 r <- screen(r, exclude = !grepl("machine learning|deep learning|neural",
                                 tolower(paste(title, abstract))),
             reason = "not an ML study")
+r <- screen(r, include = is.na(decision))   # keep the rest
 r
 #> <medrev review>
 #>   searches    : 1  (interpretable machine learning for sepsis prognosis)
 #>   records     : 40
 #>   open access : 38   pdf link resolved: 38
-#>   screened    : include 0 / exclude 4 / maybe 0 / undecided 36
-#>   stages      : identified(40) -> deduplicated(40) -> screened(40) -> screened(40)
+#>   screened    : include 36 / exclude 4 / maybe 0 / undecided 0
+#>   stages      : identified(40) -> deduplicated(40) -> screened(40) -> screened(40) -> screened(40)
 ```
 
 The record table is a plain data frame under `as.data.frame()`:
