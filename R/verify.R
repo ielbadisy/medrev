@@ -17,6 +17,9 @@
 #' * `ratio_nonpositive` (error): an OR, RR or HR, or its bounds, is not
 #'   positive;
 #' * `events_exceed_n` (error): more events than participants in an arm;
+#' * `effect_direction` (warning): the extracted counts favour the other arm
+#'   than a reported OR, RR or HR whose confidence interval excludes 1, a
+#'   sign the arms are swapped;
 #' * `negative_value` (error): a negative count or SD;
 #' * `p_range` (error): a p-value outside 0 to 1;
 #' * `arms_exceed_total` (warning): `n_e + n_c` is larger than the study's
@@ -177,6 +180,17 @@ mr_rule_checks <- function(v) {
   for (k in intersect(names(v), c("n_total", "n_e", "n_c", "events_e", "events_c", "sd_e", "sd_c"))) {
     x <- num(k)
     if (!is.null(x) && x < 0) iss(k, x, "negative_value", "error", "must not be negative")
+  }
+  # Swapped arms: the counts point the other way from a reported ratio whose
+  # CI excludes 1. Adjusted and unadjusted estimates rarely disagree in sign.
+  a <- num("events_e"); n1 <- num("n_e"); c0 <- num("events_c"); n2 <- num("n_c")
+  if (m %in% c("OR", "RR", "HR") && !is.null(est) && !is.null(lo) && !is.null(hi) && !is.null(a) &&
+      !is.null(n1) && !is.null(c0) && !is.null(n2) && n1 > 0 && n2 > 0 && (lo > 1 || hi < 1)) {
+    rd <- a / n1 - c0 / n2
+    if (rd != 0 && sign(rd) != sign(log(est))) {
+      iss("events_e", a, "effect_direction", "warning",
+          sprintf("counts favour the other arm than the reported %s %s; arms may be swapped", m, est))
+    }
   }
   p <- num("p_value")
   if (!is.null(p) && (p < 0 || p > 1)) iss("p_value", p, "p_range", "error", "p-value outside 0 to 1")

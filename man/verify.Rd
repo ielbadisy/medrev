@@ -34,6 +34,9 @@ or the bounds are reversed;
 \item \code{ratio_nonpositive} (error): an OR, RR or HR, or its bounds, is not
 positive;
 \item \code{events_exceed_n} (error): more events than participants in an arm;
+\item \code{effect_direction} (warning): the extracted counts favour the other arm
+than a reported OR, RR or HR whose confidence interval excludes 1, a
+sign the arms are swapped;
 \item \code{negative_value} (error): a negative count or SD;
 \item \code{p_range} (error): a p-value outside 0 to 1;
 \item \code{arms_exceed_total} (warning): \code{n_e + n_c} is larger than the study's
