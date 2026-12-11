@@ -213,6 +213,32 @@ mr_number_in <- function(x, s) {
   s <- gsub("\u2212", "-", s)
   s <- gsub("(?<=\\d)\u00b7(?=\\d)", ".", s, perl = TRUE)
   nums <- suppressWarnings(as.numeric(regmatches(s, gregexpr("\\d*\\.?\\d+(?:[eE][-+]?\\d+)?", s, perl = TRUE))[[1]]))
-  nums <- nums[!is.na(nums)]
+  nums <- c(nums[!is.na(nums)], mr_word_numbers(s))
   any(abs(nums - abs(x)) <= 1e-9 * max(1, abs(x)))
+}
+
+# English cardinals written in words ("Nine", "two hundred and sixty-two",
+# "none"), as abstracts write counts at the start of a sentence.
+.mr_units <- c(zero = 0, none = 0, one = 1, two = 2, three = 3, four = 4, five = 5, six = 6,
+               seven = 7, eight = 8, nine = 9, ten = 10, eleven = 11, twelve = 12, thirteen = 13,
+               fourteen = 14, fifteen = 15, sixteen = 16, seventeen = 17, eighteen = 18,
+               nineteen = 19, twenty = 20, thirty = 30, forty = 40, fifty = 50, sixty = 60,
+               seventy = 70, eighty = 80, ninety = 90)
+mr_word_numbers <- function(s) {
+  # Punctuation and digits end a number; spaces and hyphens do not.
+  w <- regmatches(tolower(s), gregexpr("[a-z]+|[^a-z[:space:]-]", tolower(s)))[[1]]
+  out <- numeric(); tot <- cur <- 0; open <- FALSE
+  close_num <- function() if (open) out <<- c(out, tot + cur)
+  for (t in c(w, "")) {
+    if (t %in% names(.mr_units)) {
+      cur <- cur + .mr_units[[t]]; open <- TRUE
+    } else if (open && t == "hundred") {
+      cur <- max(cur, 1) * 100
+    } else if (open && t == "thousand") {
+      tot <- tot + max(cur, 1) * 1000; cur <- 0
+    } else if (!(open && t == "and")) {
+      close_num(); tot <- cur <- 0; open <- FALSE
+    }
+  }
+  out
 }
