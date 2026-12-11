@@ -121,11 +121,11 @@ this README’s knit quick; drop it to fetch them all):
 dl <- fetch(r, dir = tempfile("medrev_pdfs"), which = "oa",
             name = "{year}_{pmid}", limit = 4)
 as.data.frame(dl)[, c("pmid", "pdf_source", "status", "bytes")]
-#>       pmid pdf_source     status   bytes
-#> 1 41339488  europepmc downloaded 3988934
-#> 2 41131449  europepmc downloaded 3319762
-#> 3 41049485  europepmc     failed      NA
-#> 4 41402560  europepmc downloaded 2006381
+#>       pmid pdf_source     status    bytes
+#> 1 41339488  europepmc downloaded  3988934
+#> 2 41131449  europepmc downloaded  3319762
+#> 3 41049485  europepmc downloaded 60355877
+#> 4 41402560  europepmc downloaded  2006381
 ```
 
 Export the references:
@@ -173,7 +173,19 @@ emb <- medrev(read.csv("embase.csv"), source = "embase")
 r   <- dedup(c(pubmed("sepsis machine learning", n = 200), emb))
 ```
 
-## Data extraction and meta-analysis (optional)
+## Data extraction by hand, no model needed
+
+``` r
+sheet <- manual(r, form("ma"))                # one row per included record
+write.csv(sheet, "extraction.csv", row.names = FALSE, na = "")   # fill it in, then:
+
+ma <- manual("extraction.csv", form("ma"))
+verify(ma)                                    # impossible values, swapped arms
+agreement(ma, manual("reviewer2.csv", form("ma")), type = "effect")   # double extraction
+es <- effectsizes(ma)                         # ready for metafor
+```
+
+## Data extraction with a model (optional)
 
 The model-assisted verbs need a **model callback** you supply: any
 `function(prompt, ...)` that returns a string. medrev builds the

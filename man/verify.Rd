@@ -7,11 +7,12 @@
 verify(insights, chunks = NULL)
 }
 \arguments{
-\item{insights}{A \code{medrev_insights} object from \code{\link[=extract]{extract()}} (extraction
-and/or effect rows).}
+\item{insights}{A \code{medrev_insights} object from \code{\link[=extract]{extract()}} or \code{\link[=manual]{manual()}}
+(extraction and/or effect rows).}
 
 \item{chunks}{The \code{medrev_chunks} given to \code{\link[=extract]{extract()}}. Needed for the
-quote checks; without it they are skipped.}
+search for each quote in the source; without it that check is skipped. It is
+also skipped for a \code{\link[=manual]{manual()}} record that has no text in \code{chunks}.}
 }
 \value{
 A \code{basetable} with one row per issue: \code{insight_id}, \code{record_id},
@@ -19,7 +20,7 @@ A \code{basetable} with one row per issue: \code{insight_id}, \code{record_id},
 rows means every check passed.
 }
 \description{
-Runs deterministic checks on the output of \code{\link[=extract]{extract()}}:
+Runs deterministic checks on the output of \code{\link[=extract]{extract()}} or \code{\link[=manual]{manual()}}:
 }
 \details{
 \itemize{

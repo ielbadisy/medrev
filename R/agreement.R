@@ -9,7 +9,7 @@
 #' record by outcome, timepoint and measure (in order of appearance when
 #' those repeat).
 #'
-#' @param a,b `medrev_insights` objects from [extract()].
+#' @param a,b `medrev_insights` objects from [extract()] or [manual()].
 #' @param type `"extraction"` (study rows) or `"effect"` (effect rows).
 #' @param tol Relative tolerance for numbers: values agree when
 #'   `|a - b| <= tol * max(1, |a|)`.

@@ -142,7 +142,19 @@ emb <- medrev(read.csv("embase.csv"), source = "embase")
 r   <- dedup(c(pubmed("sepsis machine learning", n = 200), emb))
 ```
 
-## Data extraction and meta-analysis (optional)
+## Data extraction by hand, no model needed
+
+```r
+sheet <- manual(r, form("ma"))                # one row per included record
+write.csv(sheet, "extraction.csv", row.names = FALSE, na = "")   # fill it in, then:
+
+ma <- manual("extraction.csv", form("ma"))
+verify(ma)                                    # impossible values, swapped arms
+agreement(ma, manual("reviewer2.csv", form("ma")), type = "effect")   # double extraction
+es <- effectsizes(ma)                         # ready for metafor
+```
+
+## Data extraction with a model (optional)
 
 The model-assisted verbs need a **model callback** you supply: any
 `function(prompt, ...)` that returns a string. medrev builds the grounded

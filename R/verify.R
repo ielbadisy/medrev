@@ -4,7 +4,7 @@
 
 #' Check extracted data against the source text and basic rules
 #'
-#' Runs deterministic checks on the output of [extract()]:
+#' Runs deterministic checks on the output of [extract()] or [manual()]:
 #'
 #' * `quote_not_found` (error): the supporting quote does not occur in the
 #'   chunks the model was given (case, spacing and punctuation ignored), a
@@ -28,10 +28,11 @@
 #'   registration, so they may describe one study (see `study =` in
 #'   [effectsizes()]).
 #'
-#' @param insights A `medrev_insights` object from [extract()] (extraction
-#'   and/or effect rows).
+#' @param insights A `medrev_insights` object from [extract()] or [manual()]
+#'   (extraction and/or effect rows).
 #' @param chunks The `medrev_chunks` given to [extract()]. Needed for the
-#'   quote checks; without it they are skipped.
+#'   search for each quote in the source; without it that check is skipped. It is
+#'   also skipped for a [manual()] record that has no text in `chunks`.
 #'
 #' @return A `basetable` with one row per issue: `insight_id`, `record_id`,
 #'   `row`, `field`, `check`, `severity`, `value`, `quote`, `message`. Zero
@@ -68,8 +69,11 @@ verify <- function(insights, chunks = NULL) {
     ins <- d[i, ]
     objs <- mr_insight_rows(ins$data, ins$type)
     evidence <- if (is.null(chunk_text)) NULL else {
-      ids <- strsplit(ins$chunk_ids, ";", fixed = TRUE)[[1]]
-      mr_norm_text(paste(chunk_text[ids[ids %in% names(chunk_text)]], collapse = " "))
+      # manual() rows list no chunks: use all the text held for the record
+      ids <- if (is.na(ins$chunk_ids)) cd$chunk_id[cd$record_id %in% ins$record_id]
+        else strsplit(ins$chunk_ids, ";", fixed = TRUE)[[1]]
+      if (is.na(ins$chunk_ids) && !length(ids)) NULL
+        else mr_norm_text(paste(chunk_text[ids[ids %in% names(chunk_text)]], collapse = " "))
     }
     for (j in seq_along(objs)) {
       o <- objs[[j]]
@@ -78,13 +82,15 @@ verify <- function(insights, chunks = NULL) {
       for (fld in names(o)) {
         v <- o[[fld]]
         q <- NA_character_
-        if (is.list(v) && "value" %in% names(v)) {
+        quoted <- is.list(v) && "value" %in% names(v)
+        if (quoted) {
           q <- if (is.null(v$quote)) NA_character_ else as.character(v$quote)
           v <- v$value
         }
         if (is.null(v) || !length(v) || all(is.na(unlist(v)))) next
         v <- unlist(v)[[1]]
         vals[[fld]] <- v
+        if (!quoted) next   # manual() field without a quote column
         base <- list(ins = ins, row = row, field = fld, value = v, quote = q)
         if (is.na(q) || !nzchar(trimws(q))) {
           do.call(add, c(base, check = "quote_missing", severity = "note",

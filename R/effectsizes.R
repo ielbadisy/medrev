@@ -8,7 +8,7 @@
 #' Effect sizes from extracted effect data
 #'
 #' Computes one effect size per extracted effect row (from
-#' `extract(form = form("ma"))`), on the scale used for pooling: log for
+#' `extract(form = form("ma"))` or [manual()]), on the scale used for pooling: log for
 #' ratio measures (OR, RR, HR), raw for differences (RD, MD, SMD). The
 #' estimate is taken from what the study reports, in this order of
 #' preference (reversed with `prefer = "computed"`):

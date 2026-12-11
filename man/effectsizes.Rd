@@ -36,7 +36,7 @@ obtained) and \code{note}.
 }
 \description{
 Computes one effect size per extracted effect row (from
-\code{extract(form = form("ma"))}), on the scale used for pooling: log for
+\code{extract(form = form("ma"))} or \code{\link[=manual]{manual()}}), on the scale used for pooling: log for
 ratio measures (OR, RR, HR), raw for differences (RD, MD, SMD). The
 estimate is taken from what the study reports, in this order of
 preference (reversed with \code{prefer = "computed"}):
