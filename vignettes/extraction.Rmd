@@ -244,6 +244,28 @@ fit
 metafor::forest(fit, atransf = exp, xlab = "Odds ratio (28-day mortality)")
 ```
 
+## Extraction by hand
+
+No model is needed. `manual()` reads a table filled in by a reviewer, and the
+same checks, comparison and effect sizes apply.
+
+```{r}
+d <- data.frame(
+  record_id = c("Trial A", "Trial B"), outcome = "mortality", measure = "OR",
+  events_e = c(9, 12), n_e = c(42, 50), events_c = c(15, 20), n_c = c(41, 52)
+)
+hand <- manual(d, form("ma", "binary"), reviewer = "first")
+verify(hand)
+
+d$events_c[2] <- 21
+ag <- agreement(hand, manual(d, form("ma", "binary"), reviewer = "second"), type = "effect")
+ag[ag$status != "agree", ]
+
+effectsizes(hand)[, c("study", "measure", "yi", "sei", "derived")]
+```
+
+`manual(r, form("ma"))` gives the empty sheet for the included records of `r`.
+
 ## Using a real model
 
 Replace the scripted model with any function that calls your model. For

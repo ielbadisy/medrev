@@ -1,3 +1,10 @@
+# medrev 0.8.5
+
+* New `manual()`: data extraction without a language model. It gives an empty
+  extraction sheet for the included records, and reads the filled sheet back
+  so that `verify()`, `agreement()`, `studies()` and `effectsizes()` work on it.
+  Supporting quotes are optional (`<field>_quote` columns).
+
 # medrev 0.8.4
 
 * `effectsizes()` applies the 0.5 continuity correction to risk differences

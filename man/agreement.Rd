@@ -7,7 +7,7 @@
 agreement(a, b, type = c("extraction", "effect"), tol = 1e-06)
 }
 \arguments{
-\item{a, b}{\code{medrev_insights} objects from \code{\link[=extract]{extract()}}.}
+\item{a, b}{\code{medrev_insights} objects from \code{\link[=extract]{extract()}} or \code{\link[=manual]{manual()}}.}
 
 \item{type}{\code{"extraction"} (study rows) or \code{"effect"} (effect rows).}
 
