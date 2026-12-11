@@ -46,6 +46,18 @@ test_that("zero cells get a continuity correction like metafor", {
   expect_true(is.na(as.data.frame(effectsizes(both0))$yi))
 })
 
+test_that("risk differences with zero cells match metafor", {
+  skip_if_not_installed("metafor")
+  for (k in list(c(33, 33, 38, 39), c(0, 50, 4, 50), c(0, 50, 0, 50))) {
+    ins <- effect_insights(list(list(row(measure = "RD", events_e = k[1], n_e = k[2],
+                                         events_c = k[3], n_c = k[4]))))
+    es <- as.data.frame(effectsizes(ins))
+    ref <- metafor::escalc("RD", ai = k[1], n1i = k[2], ci = k[3], n2i = k[4])
+    expect_equal(es$yi, as.numeric(ref$yi), tolerance = 1e-10)
+    expect_equal(es$vi, as.numeric(ref$vi), tolerance = 1e-10)
+  }
+})
+
 test_that("means reproduce metafor::escalc for MD and SMD (Hedges g)", {
   skip_if_not_installed("metafor")
   for (m in c("MD", "SMD")) {
