@@ -85,3 +85,12 @@ test_that("numbers written in words are found in their quote", {
   expect_false(ni(11, "Nine (21%) of 42"))
   expect_false(ni(50, "twenty, thirty"))
 })
+
+test_that("effect_direction flags counts that point away from a reported ratio", {
+  rc <- medrev:::mr_rule_checks
+  base <- list(measure = "OR", estimate = 3.53, ci_low = 1.03, ci_high = 12.03, n_e = 42, n_c = 41)
+  chk <- function(...) vapply(rc(modifyList(base, list(...))), `[[`, "", "check")
+  expect_true("effect_direction" %in% chk(events_e = 9, events_c = 15))
+  expect_false("effect_direction" %in% chk(events_e = 15, events_c = 9))
+  expect_false("effect_direction" %in% chk(events_e = 9, events_c = 15, ci_low = 0.8))
+})

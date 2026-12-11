@@ -7,6 +7,10 @@
 * `verify()` reads English numbers written in words in a quote ("Nine",
   "two hundred and sixty-two", "none"), so a correct count written in words
   no longer raises a `number_not_in_quote` warning.
+* New `verify()` rule `effect_direction` (warning): the extracted counts
+  favour the other arm than a reported OR, RR or HR whose confidence interval
+  excludes 1. It catches swapped arms, and estimates reported for control
+  versus intervention, before they enter a pooled analysis reversed.
 
 # medrev 0.8.3
 
