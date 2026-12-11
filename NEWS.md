@@ -11,6 +11,11 @@
   favour the other arm than a reported OR, RR or HR whose confidence interval
   excludes 1. It catches swapped arms, and estimates reported for control
   versus intervention, before they enter a pooled analysis reversed.
+* A failed request to Europe PMC, Unpaywall or a publisher now stops with one
+  readable error ("Request to Europe PMC failed: HTTP 503 ...") with the
+  underlying error chained as its cause. Before, the cause was mixed into the
+  message, so any braces in a remote reply were read as markup and could end
+  in a recursion error.
 
 # medrev 0.8.3
 

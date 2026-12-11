@@ -58,7 +58,9 @@ mr_perform <- function(req, source) {
   tryCatch(
     httr2::req_perform(req),
     error = function(e) {
-      mr_stop("Request to {source} failed: {conditionMessage(e)}", parent = e)
+      # Braces in a remote message (JSON bodies) would otherwise be read as cli markup.
+      msg <- gsub("}", "}}", gsub("{", "{{", conditionMessage(e), fixed = TRUE), fixed = TRUE)
+      mr_stop(paste0("Request to {source} failed: ", msg), parent = e)
     }
   )
 }
