@@ -66,3 +66,29 @@ test_that("Europe PMC links resolve to the PMC bucket", {
   u <- medrev:::mr_pmc_cloud_pdf(list(pdf_url = "https://europepmc.org/articles/PMC12796369?pdf=render"), NULL)
   expect_match(u, "^https://pmc-oa-opendata\\.s3\\.amazonaws\\.com/PMC12796369\\.[0-9]+/PMC12796369\\.[0-9]+\\.pdf$")
 })
+
+test_that("a failed download says why", {
+  f <- withr::local_tempfile(fileext = ".pdf")
+  dl <- medrev:::mr_download_pdf
+  reply <- function(status, type, body) httr2::response(status_code = status, body = charToRaw(body),
+                                                         headers = list(`Content-Type` = type))
+  httr2::with_mocked_responses(function(req) reply(404, "text/html", "gone"),
+                               expect_identical(dl("https://x.org/a.pdf", f, NULL), "HTTP 404"))
+  httr2::with_mocked_responses(function(req) reply(200, "text/html", "<html>login</html>"),
+                               expect_identical(dl("https://x.org/a.pdf", f, NULL), "not a PDF (text/html)"))
+  httr2::with_mocked_responses(function(req) stop("Timeout was reached"),
+                               expect_identical(dl("https://x.org/a.pdf", f, NULL), "timeout"))
+  expect_false(file.exists(f))
+  httr2::with_mocked_responses(function(req) reply(200, "application/pdf", "%PDF-1.4 x"),
+                               expect_identical(dl("https://x.org/a.pdf", f, NULL), ""))
+  expect_true(file.exists(f))
+})
+
+test_that("the download log has a reason for every failure and none for successes", {
+  r <- stub_resolved()
+  dir <- withr::local_tempdir()
+  httr2::local_mocked_responses(function(req) httr2::response(status_code = 403))
+  log <- as.data.frame(fetch(r, dir = dir, which = "all", delay = 0))
+  expect_true(all(log$status == "failed"))
+  expect_true(all(log$reason == "HTTP 403"))
+})

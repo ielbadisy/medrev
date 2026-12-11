@@ -16,6 +16,11 @@
   underlying error chained as its cause. Before, the cause was mixed into the
   message, so any braces in a remote reply were read as markup and could end
   in a recursion error.
+* `fetch()` retries timeouts and dropped connections, including the lookup in
+  the PMC open-access bucket. Before, one slow lookup made an available
+  article count as failed. Downloads give up after 60 seconds instead of 120.
+* The download log of `fetch()` has a new column `reason` ("HTTP 404",
+  "not a PDF (text/html)", "timeout") for every failed download.
 
 # medrev 0.8.3
 

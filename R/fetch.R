@@ -32,7 +32,9 @@
 #' @return A `basetable` download log with one row per selected record:
 #'   `id`, `pmid`, `doi`, `pdf_source`, `oa_status`, `pdf_url`, `file`,
 #'   `status` (`"downloaded"` / `"exists"` / `"no_link"` / `"failed"`),
-#'   `bytes`. The resolved review is attached as `attr(log, "review")`.
+#'   `bytes`, and `reason` for a failed download (such as `"HTTP 404"`,
+#'   `"not a PDF (text/html)"` or `"timeout"`). The resolved review is
+#'   attached as `attr(log, "review")`.
 #' @export
 #'
 #' @examples
@@ -76,7 +78,7 @@ fetch <- function(x, dir = "medrev_pdfs", which = c("included", "oa", "all"),
     rec <- as.list(df[i, ])
     url <- rec$pdf_url
     file <- mr_pdf_file(dir, name, rec)
-    status <- NA_character_; bytes <- NA_integer_
+    status <- NA_character_; bytes <- NA_integer_; reason <- NA_character_
 
     if (is.na(url) || !nzchar(url)) {
       status <- "no_link"
@@ -84,11 +86,14 @@ fetch <- function(x, dir = "medrev_pdfs", which = c("included", "oa", "all"),
       status <- "exists"; bytes <- as.integer(file.info(file)$size)
     } else {
       tried <- c(mr_pmc_cloud_pdf(rec, email), url)
-      ok <- FALSE
+      why <- character()
       for (u in tried) {
-        ok <- mr_download_pdf(u, file, email)
-        if (ok) { url <- u; break }
+        w <- mr_download_pdf(u, file, email)
+        if (!nzchar(w)) { url <- u; break }
+        why <- c(why, w)
       }
+      ok <- length(why) < length(tried)
+      if (!ok) reason <- paste(unique(why), collapse = "; ")
       if (ok) {
         status <- "downloaded"; bytes <- as.integer(file.info(file)$size)
       } else {
@@ -100,7 +105,7 @@ fetch <- function(x, dir = "medrev_pdfs", which = c("included", "oa", "all"),
       id = rec$id, pmid = rec$pmid, doi = rec$doi, pdf_source = rec$pdf_source,
       oa_status = rec$oa_status, pdf_url = url,
       file = if (identical(status, "downloaded") || identical(status, "exists")) file else NA_character_,
-      status = status, bytes = bytes, stringsAsFactors = FALSE
+      status = status, bytes = bytes, reason = reason, stringsAsFactors = FALSE
     )
     if (identical(status, "downloaded") && delay > 0) Sys.sleep(delay)
   }
@@ -111,7 +116,7 @@ fetch <- function(x, dir = "medrev_pdfs", which = c("included", "oa", "all"),
   cli::cli_alert_success("{n_ok} of {nrow(log)} PDF{?s} available in {.path {dir}}.")
 
   if (!is.null(errors)) {
-    bad <- log[log$status %in% c("no_link", "failed"), c("id", "pmid", "doi", "status", "pdf_url")]
+    bad <- log[log$status %in% c("no_link", "failed"), c("id", "pmid", "doi", "status", "reason", "pdf_url")]
     utils::write.table(bad, errors, sep = "\t", row.names = FALSE, quote = FALSE)
     if (nrow(bad)) cli::cli_alert_info("{nrow(bad)} unfetched record{?s} written to {.path {errors}}.")
   }
@@ -124,34 +129,44 @@ fetch <- function(x, dir = "medrev_pdfs", which = c("included", "oa", "all"),
 
 mr_download_log <- function(log) {
   cols <- c("id", "pmid", "doi", "pdf_source", "oa_status", "pdf_url",
-            "file", "status", "bytes")
+            "file", "status", "bytes", "reason")
   if (!nrow(log)) {
     log <- data.frame(
       id = character(), pmid = character(), doi = character(),
       pdf_source = character(), oa_status = character(), pdf_url = character(),
-      file = character(), status = character(), bytes = integer(),
+      file = character(), status = character(), bytes = integer(), reason = character(),
       stringsAsFactors = FALSE
     )
   }
   basetable::asbasetable(log[, cols, drop = FALSE])
 }
 
-# Download one PDF to `file`. TRUE on success.
+# Retry transient statuses and network failures (timeouts, dropped connections),
+# with short waits: one hanging server must not stall the whole download.
+mr_fetch_req <- function(url, email, timeout, tries = 3) {
+  httr2::request(url) |>
+    httr2::req_user_agent(mr_user_agent(email)) |>
+    httr2::req_timeout(timeout) |>
+    httr2::req_retry(max_tries = tries, retry_on_failure = TRUE, backoff = function(i) 2,
+                     is_transient = function(resp) httr2::resp_status(resp) %in% c(429, 500, 502, 503, 504)) |>
+    httr2::req_error(is_error = function(resp) FALSE)
+}
+
+# Download one PDF to `file`. Returns "" on success, else the reason.
 mr_download_pdf <- function(url, file, email) {
   tryCatch({
-    req <- httr2::request(url) |>
-      httr2::req_user_agent(mr_user_agent(email)) |>
-      httr2::req_timeout(120) |>
-      httr2::req_retry(max_tries = 3,
-                       is_transient = function(resp) httr2::resp_status(resp) %in% c(429, 500, 502, 503, 504)) |>
-      httr2::req_error(is_error = function(resp) FALSE)
-    resp <- httr2::req_perform(req)
-    if (httr2::resp_status(resp) >= 400L || !mr_is_pdf(resp)) FALSE
-    else {
-      writeBin(httr2::resp_body_raw(resp), file)
-      TRUE
+    resp <- httr2::req_perform(mr_fetch_req(url, email, timeout = 60))
+    st <- httr2::resp_status(resp)
+    if (st >= 400L) return(sprintf("HTTP %d", st))
+    if (!mr_is_pdf(resp)) {
+      return(sprintf("not a PDF (%s)", tryCatch(httr2::resp_content_type(resp), error = function(e) "unknown type")))
     }
-  }, error = function(e) FALSE)
+    writeBin(httr2::resp_body_raw(resp), file)
+    ""
+  }, error = function(e) {
+    msg <- paste(conditionMessage(e), if (!is.null(e$parent)) conditionMessage(e$parent))
+    if (grepl("time", msg, ignore.case = TRUE)) "timeout" else "connection failed"
+  })
 }
 
 # Europe PMC's PDF render links sit behind a browser check, so for those
@@ -170,11 +185,9 @@ mr_pmc_cloud_pdf <- function(rec, email) {
   pmcid <- toupper(pmcid)
   if (!grepl("^PMC", pmcid)) pmcid <- paste0("PMC", pmcid)
   tryCatch({
-    resp <- httr2::request(.mr_pmc_bucket) |>
+    # A small listing: fail fast and retry, or an available article is missed.
+    resp <- mr_fetch_req(.mr_pmc_bucket, email, timeout = 10, tries = 4) |>
       httr2::req_url_query(`list-type` = 2, prefix = paste0(pmcid, "."), delimiter = "/") |>
-      httr2::req_user_agent(mr_user_agent(email)) |>
-      httr2::req_timeout(30) |>
-      httr2::req_error(is_error = function(resp) FALSE) |>
       httr2::req_perform()
     if (httr2::resp_status(resp) >= 400L) return(NULL)
     doc <- xml2::read_xml(httr2::resp_body_string(resp))

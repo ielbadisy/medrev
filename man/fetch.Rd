@@ -46,7 +46,9 @@ fetched (no link or download failed).}
 A \code{basetable} download log with one row per selected record:
 \code{id}, \code{pmid}, \code{doi}, \code{pdf_source}, \code{oa_status}, \code{pdf_url}, \code{file},
 \code{status} (\code{"downloaded"} / \code{"exists"} / \code{"no_link"} / \code{"failed"}),
-\code{bytes}. The resolved review is attached as \code{attr(log, "review")}.
+\code{bytes}, and \code{reason} for a failed download (such as \code{"HTTP 404"},
+\code{"not a PDF (text/html)"} or \code{"timeout"}). The resolved review is
+attached as \code{attr(log, "review")}.
 }
 \description{
 Resolves PDF links first if none are present (via \code{\link[=resolve]{resolve()}}), then
