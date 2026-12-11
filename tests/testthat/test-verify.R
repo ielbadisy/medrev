@@ -73,3 +73,15 @@ test_that("mr_norm_text ignores case, dashes, spacing and thousands separators",
   expect_true(medrev:::mr_number_in(3.53, "OR 3\u00b753 (95% CI 1\u00b703-12\u00b703)"))
   expect_equal(medrev:::mr_norm_text("p=0\u00b7044"), "p 0.044")
 })
+
+test_that("numbers written in words are found in their quote", {
+  ni <- medrev:::mr_number_in
+  expect_true(ni(9, "Nine (21%) of 42 in the counselling group"))
+  expect_true(ni(262, "Two hundred and sixty-two participants were randomized"))
+  expect_true(ni(229, "Two hundred twenty-nine participants were assigned"))
+  expect_true(ni(0, "Two of the placebo group developed new lesions versus none in the ZA group"))
+  expect_true(ni(1250, "One thousand two hundred fifty patients"))
+  expect_true(ni(42, "nine of forty-two"))
+  expect_false(ni(11, "Nine (21%) of 42"))
+  expect_false(ni(50, "twenty, thirty"))
+})

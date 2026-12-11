@@ -4,6 +4,9 @@
   with a zero cell (no events or all events in an arm), as
   `metafor::escalc()` does. Before, an arm with all events had zero variance
   and the standard error was too small.
+* `verify()` reads English numbers written in words in a quote ("Nine",
+  "two hundred and sixty-two", "none"), so a correct count written in words
+  no longer raises a `number_not_in_quote` warning.
 
 # medrev 0.8.3
 
