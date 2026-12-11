@@ -1,7 +1,9 @@
 # Small internal utilities ---------------------------------------------------
 
-mr_stop <- function(..., .envir = parent.frame()) {
-  cli::cli_abort(c(...), call = .envir, .envir = .envir)
+# `parent` chains the underlying error (shown as "Caused by"); it is kept out of
+# the message so its text is never read as cli markup.
+mr_stop <- function(..., parent = NULL, .envir = parent.frame()) {
+  cli::cli_abort(c(...), parent = parent, call = .envir, .envir = .envir)
 }
 
 mr_now <- function() format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
