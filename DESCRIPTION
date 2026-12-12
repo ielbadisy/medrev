@@ -1,6 +1,6 @@
 Package: medrev
 Title: A Reproducible Toolkit for Biomedical Literature Reviews
-Version: 0.8.5
+Version: 0.9.0
 Authors@R: c(
     person(
       given = "Imad",
@@ -21,7 +21,9 @@ Description: An end-to-end workflow for topic-driven biomedical literature
     publisher citation-metadata fallbacks) and downloaded with polite rate
     limiting and retries. Only open-access content is fetched; closed-access
     hits are reported, never scraped. Records from other databases can be
-    imported, and local PDFs read as text. Data extraction forms can be filled
+    imported, and local PDFs read as text. Titles and abstracts are ranked
+    for screening by a compiled classifier that learns from the decisions of
+    the reviewer, with a statistical stopping rule. Data extraction forms can be filled
     in by hand and read back from a table. An optional layer, driven by a
     user-supplied language model function, fills typed data extraction forms
     for systematic reviews (study characteristics) and meta-analyses (effect

@@ -217,6 +217,29 @@ runs the whole loop offline.
 summaries, a cross-study synthesis, and a Markdown brief. `llmecho()` is
 a stub for trying the plumbing.
 
+## From search results to the papers to read in full
+
+`prioritize()` ranks titles and abstracts, learns from your decisions,
+and says when you can stop. `shortlist()` writes the list for full-text
+reading.
+
+``` r
+crit <- c("randomised trial", "adults with sepsis", "reports mortality")
+
+prioritize(r, crit, n = 50, file = "round1.csv")   # fill in `decision`, then:
+r <- screen(r, sheet = "round1.csv")
+prioritize(r, crit, n = 50, file = "round2.csv")   # better ranked; repeat
+
+r <- shortlist(r, file = "to_read.csv")            # only the papers to read in full
+r <- screen(r, sheet = "to_read.csv")              # after reading them
+prisma(r)
+```
+
+A language model can screen instead,
+`shortlist(r, crit, llm = model, file = "to_read.csv")`. When in doubt
+it keeps the paper. Its accuracy has not been evaluated, so check its
+exclusions.
+
 ## Hand-screening in a spreadsheet
 
 ``` r

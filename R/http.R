@@ -47,6 +47,7 @@ mr_req <- function(base_url, email = NULL, rate = 3, timeout = 60) {
     httr2::req_throttle(rate = rate) |>
     httr2::req_retry(
       max_tries = 3,
+      retry_on_failure = TRUE,
       backoff = function(attempt) 2^attempt,
       is_transient = function(resp) httr2::resp_status(resp) %in% c(429, 500, 502, 503, 504)
     )
@@ -80,6 +81,14 @@ epmc_json <- function(path, query = list(), email = NULL) {
   resp <- mr_perform(req, "Europe PMC")
   httr2::resp_check_status(resp)
   httr2::resp_body_json(resp, simplifyVector = FALSE)
+}
+
+# JATS XML of several PMC articles in one request to NCBI.
+ncbi_pmc_xml <- function(pmcids, email = NULL) {
+  req <- mr_req("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi", email = email, rate = 3) |>
+    httr2::req_url_query(db = "pmc", retmode = "xml", tool = "medrev",
+                         id = paste(sub("^PMC", "", pmcids), collapse = ","))
+  httr2::resp_body_string(mr_perform(req, "PubMed Central"))
 }
 
 # JATS full-text XML for a PMC article, or NA when not available.

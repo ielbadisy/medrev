@@ -24,6 +24,11 @@ from the review's stage log and current screening decisions.
 Only records with an explicit \code{"include"} decision count as studies
 included. Records with no decision yet are reported separately as
 awaiting a decision, and \code{"maybe"} records as undecided.
+
+After \code{\link[=shortlist]{shortlist()}}, the two stages are separate. \code{excluded} then counts the
+records excluded on title and abstract, and the vector has three more elements:
+\code{not_read} (those among them that were never read), \code{full_text} (papers on the
+list) and \code{full_text_excluded}.
 }
 \examples{
 \dontrun{

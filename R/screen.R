@@ -101,7 +101,7 @@ mr_screen_sheet <- function(df) {
     id = df$id, pmid = df$pmid, doi = df$doi, year = df$year,
     journal = df$journal, title = df$title, abstract = df$abstract,
     decision = df$decision, exclude_reason = df$reason,
-    reviewer = NA_character_, notes = NA_character_,
+    reviewer = rep(NA_character_, nrow(df)), notes = rep(NA_character_, nrow(df)),
     stringsAsFactors = FALSE
   ))
 }
@@ -125,6 +125,11 @@ mr_apply_sheet <- function(x, sheet) {
   }
   df$screened_at[decided] <- mr_now()
   x <- mr_set_df(x, df)
+  if (is.null(x$shortlist) && any(decided)) {   # which records were read, and when: see prioritize()
+    old <- x$reading[!x$reading$id %in% df$id[decided], , drop = FALSE]
+    x$reading <- rbind(old, data.frame(id = df$id[decided], batch = max(x$reading$batch, 0) + 1,
+                                       ranked = "score" %in% names(sheet)))
+  }
   cli::cli_alert_info("Applied {sum(decided)} decision{?s} from sheet.")
   mr_stage(x, "screened", sprintf("sheet: %d decided", sum(decided)))
 }
