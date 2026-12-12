@@ -3,6 +3,7 @@
 
 ## usethis namespace: start
 #' @importFrom rlang %||%
+#' @useDynLib medrev, mr_rank
 ## usethis namespace: end
 NULL
 

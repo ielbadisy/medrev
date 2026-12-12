@@ -5,3 +5,5 @@
 *.tar.gz
 *.Rcheck/
 medrev_pdfs/
+src/*.o
+src/*.so

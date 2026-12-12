@@ -9,6 +9,11 @@
 #' included. Records with no decision yet are reported separately as
 #' awaiting a decision, and `"maybe"` records as undecided.
 #'
+#' After [shortlist()], the two stages are separate. `excluded` then counts the
+#' records excluded on title and abstract, and the vector has three more elements:
+#' `not_read` (those among them that were never read), `full_text` (papers on the
+#' list) and `full_text_excluded`.
+#'
 #' @param x A `medrev` object.
 #'
 #' @return A `medrev_prisma` object: a named integer vector of counts with a
@@ -48,6 +53,15 @@ prisma <- function(x) {
   included <- sum(is_inc)
   with_pdf <- sum(is_inc & !is.na(df$pdf_url) & nzchar(df$pdf_url))
 
+  two <- c()
+  if (!is.null(x$shortlist)) {
+    s <- x$shortlist[match(df$id, x$shortlist$id), ]
+    listed <- s$decision %in% c("include", "maybe")
+    excluded <- sum(df$decision %in% "exclude" & !listed)
+    two <- c(not_read = sum(s$reason %in% .mr_unread & !listed), full_text = sum(listed),
+             full_text_excluded = sum(listed & df$decision %in% "exclude"))
+  }
+
   counts <- c(
     identified = as.integer(identified),
     duplicates_removed = as.integer(dup_removed),
@@ -60,6 +74,7 @@ prisma <- function(x) {
     included = as.integer(included),
     included_with_pdf = as.integer(with_pdf)
   )
+  if (length(two)) counts <- c(counts, vapply(two, as.integer, 1L))
   structure(counts, class = "medrev_prisma")
 }
 
@@ -74,6 +89,11 @@ print.medrev_prisma <- function(x, ...) {
   row("records after de-duplication", x[["after_deduplication"]])
   row("records screened", x[["screened"]])
   row("  excluded", -x[["excluded"]])
+  if ("full_text" %in% names(x)) {
+    if (x[["not_read"]] > 0) row("    of which never read", x[["not_read"]])
+    row("papers to read in full", x[["full_text"]])
+    row("  excluded", -x[["full_text_excluded"]])
+  }
   if (x[["maybe"]] > 0)
     row("  undecided (maybe)", x[["maybe"]])
   if (x[["awaiting"]] > 0)

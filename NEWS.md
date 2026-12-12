@@ -1,3 +1,18 @@
+# medrev 0.9.0
+
+* New `prioritize()`: ranks the records still to be read on title and abstract,
+  the most promising first. It starts from your criteria and learns from your
+  decisions. The ranking is compiled code (BM25-weighted words and word pairs,
+  linear support vector machine) and needs no language model. A statistical
+  stopping rule says when you can stop reading.
+* New `shortlist()`: closes title and abstract screening and writes a CSV file
+  with only the papers to read in full. With a model callback, the model screens
+  the unread records against your criteria. It can exclude a record only with a
+  failed criterion and a quote that is found in the title or abstract.
+* `prisma()` counts title and abstract screening and full-text reading separately
+  after `shortlist()`.
+* medrev now contains C++ code.
+
 # medrev 0.8.5
 
 * New `manual()`: data extraction without a language model. It gives an empty
