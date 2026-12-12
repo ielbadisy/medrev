@@ -19,7 +19,7 @@ Description: An end-to-end workflow for topic-driven biomedical literature
     Included open-access articles are resolved to a full-text PDF (Europe PMC
     full text, with optional 'Unpaywall' <https://unpaywall.org/> and
     publisher citation-metadata fallbacks) and downloaded with polite rate
-    limiting and retries. Only open-access content is fetched; closed-access
+    limiting and retries. Only open-access content is fetched. Closed-access
     hits are reported, never scraped. Records from other databases can be
     imported, and local PDFs read as text. Titles and abstracts are ranked
     for screening by a compiled classifier that learns from the decisions of
