@@ -82,7 +82,37 @@ mr_epmc_search <- function(query, n = 100L, sort = "", email = NULL) {
   df <- if (length(rows)) do.call(rbind, rows) else mr_empty_records()
   if (nrow(df) > n) df <- df[seq_len(n), , drop = FALSE]
   df$id <- mr_make_id(df$doi, df$pmid, df$pmcid, df$title)
-  df <- df[, .mr_cols, drop = FALSE]
+  df <- mr_fill_abstracts(df[, .mr_cols, drop = FALSE], email)
   attr(df, "hits") <- hits
   df
+}
+
+# Europe PMC returns no abstract for some articles that have one in PubMed Central
+# (often recent ones), so those are read from PMC itself. Never fails the search.
+mr_fill_abstracts <- function(df, email = NULL) {
+  miss <- which((is.na(df$abstract) | !nzchar(df$abstract)) & grepl("^PMC[0-9]+$", df$pmcid))
+  for (k in split(miss, ceiling(seq_along(miss) / 100))) {
+    a <- tryCatch(mr_pmc_abstracts(ncbi_pmc_xml(df$pmcid[k], email)), error = function(e) NULL)
+    if (is.null(a)) {
+      cli::cli_warn("Could not read {length(k)} missing abstract{?s} from PubMed Central.")
+    } else {
+      df$abstract[k] <- unname(a[df$pmcid[k]])
+    }
+  }
+  df
+}
+
+# PMC XML -> abstracts named by PMCID. Graphical and other special abstracts are skipped.
+mr_pmc_abstracts <- function(xml) {
+  arts <- xml2::xml_find_all(xml2::read_xml(xml), "//article")
+  id <- xml2::xml_text(xml2::xml_find_first(arts, ".//front//article-id[@pub-id-type='pmcid' or @pub-id-type='pmc']"))
+  txt <- vapply(arts, function(a) {
+    node <- xml2::xml_find_first(a, ".//front//abstract[not(@abstract-type)]")
+    if (inherits(node, "xml_missing")) return(NA_character_)
+    part <- xml2::xml_text(xml2::xml_find_all(node, ".//title | .//p[not(ancestor::p)]"))
+    s <- trimws(gsub("\\s+", " ", paste(part, collapse = " ")))
+    s <- sub("^(abstract|summary)\\s+", "", s, ignore.case = TRUE)
+    if (nzchar(s)) s else NA_character_
+  }, character(1))
+  stats::setNames(txt, paste0("PMC", sub("^PMC", "", id)))
 }

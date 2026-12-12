@@ -11,6 +11,9 @@
   failed criterion and a quote that is found in the title or abstract.
 * `prisma()` counts title and abstract screening and full-text reading separately
   after `shortlist()`.
+* `pubmed()` reads missing abstracts from PubMed Central. Europe PMC returns no
+  abstract for some articles that have one there, often recent ones.
+* Searches retry timeouts and dropped connections, as `fetch()` already did.
 * medrev now contains C++ code.
 
 # medrev 0.8.5
