@@ -15,7 +15,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# medrev
+# medrev <img src="man/figures/logo.png" align="right" height="139" alt="medrev hex logo: two papyrus stems" />
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/ielbadisy/medrev/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ielbadisy/medrev/actions/workflows/R-CMD-check.yaml)
